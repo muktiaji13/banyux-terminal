@@ -5,6 +5,7 @@ use gtk4::gio;
 use gtk4::prelude::*;
 
 use terminal_core::config::TerminalConfig;
+use terminal_core::sysinfo::{self, ColorDepth, RenderOptions, SystemInfo};
 use terminal_pty::{send_ipc_request, IpcRequest, IpcServer};
 use terminal_ui::{LaunchOptions, WindowState};
 
@@ -18,8 +19,15 @@ enum CliMode {
         socket: PathBuf,
         request: IpcRequest,
     },
+    Fetch(FetchOptions),
     PrintHelp,
     PrintVersion,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct FetchOptions {
+    no_logo: bool,
+    plain: bool,
 }
 
 fn main() -> ExitCode {
@@ -31,7 +39,11 @@ fn main() -> ExitCode {
         return ExitCode::from(1);
     }
 
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    // `banyux-fetch` (a symlink to this binary) behaves like `banyux-terminal fetch`.
+    if invoked_as_fetch(std::env::args().next().as_deref()) {
+        args.insert(0, "fetch".to_string());
+    }
     let mode = match parse_cli_args(&args) {
         Ok(m) => m,
         Err(err) => {
@@ -43,6 +55,10 @@ fn main() -> ExitCode {
     match mode {
         CliMode::PrintHelp => {
             print_help();
+            ExitCode::SUCCESS
+        }
+        CliMode::Fetch(opts) => {
+            run_fetch(opts);
             ExitCode::SUCCESS
         }
         CliMode::PrintVersion => {
@@ -133,6 +149,9 @@ fn parse_cli_args(args: &[String]) -> Result<CliMode, String> {
         if first == "msg" {
             return parse_ipc_subcommand(&args[1..]);
         }
+        if first == "fetch" || first == "--fetch" {
+            return parse_fetch_flags(&args[1..]);
+        }
     }
 
     let mut opts = LaunchOptions::default();
@@ -196,6 +215,70 @@ fn parse_cli_args(args: &[String]) -> Result<CliMode, String> {
     }
 
     Ok(CliMode::RunGui(opts))
+}
+
+fn parse_fetch_flags(args: &[String]) -> Result<CliMode, String> {
+    let mut opts = FetchOptions::default();
+    for a in args {
+        match a.as_str() {
+            "--no-logo" => opts.no_logo = true,
+            "--plain" => opts.plain = true,
+            other => {
+                return Err(format!(
+                    "Unknown fetch flag `{other}` (use --no-logo, --plain)"
+                ))
+            }
+        }
+    }
+    Ok(CliMode::Fetch(opts))
+}
+
+fn invoked_as_fetch(argv0: Option<&str>) -> bool {
+    argv0
+        .and_then(|p| std::path::Path::new(p).file_name())
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n == "banyux-fetch")
+}
+
+fn stdout_columns() -> usize {
+    // SAFETY: `ws` is a plain-old-data out-parameter; TIOCGWINSZ only writes into it.
+    let mut ws: libc::winsize = unsafe { std::mem::zeroed() };
+    let rc = unsafe { libc::ioctl(libc::STDOUT_FILENO, libc::TIOCGWINSZ, &mut ws) };
+    if rc == 0 && ws.ws_col > 0 {
+        return ws.ws_col as usize;
+    }
+    std::env::var("COLUMNS")
+        .ok()
+        .and_then(|c| c.parse::<usize>().ok())
+        .filter(|c| *c > 0)
+        .unwrap_or(80)
+}
+
+fn detect_color_depth(plain: bool) -> ColorDepth {
+    let is_tty = unsafe { libc::isatty(libc::STDOUT_FILENO) } == 1;
+    let no_color = std::env::var_os("NO_COLOR").is_some_and(|v| !v.is_empty());
+    let term = std::env::var("TERM").unwrap_or_default();
+    if plain || !is_tty || no_color || term == "dumb" {
+        return ColorDepth::None;
+    }
+    let colorterm = std::env::var("COLORTERM").unwrap_or_default();
+    if colorterm.contains("truecolor") || colorterm.contains("24bit") {
+        ColorDepth::TrueColor
+    } else if term.contains("256color") {
+        ColorDepth::Ansi256
+    } else {
+        ColorDepth::None
+    }
+}
+
+fn run_fetch(opts: FetchOptions) {
+    let info = SystemInfo::collect(&SystemInfo::detect_terminal_label());
+    let render_opts = RenderOptions {
+        color: detect_color_depth(opts.plain),
+        logo: !opts.no_logo,
+        max_width: stdout_columns().min(120),
+    };
+    print!("{}", sysinfo::render(&info, &render_opts));
 }
 
 fn parse_ipc_subcommand(args: &[String]) -> Result<CliMode, String> {
@@ -284,6 +367,7 @@ Native Linux GTK4 Terminal Emulator for BANYUX OS
 USAGE:
     banyux-terminal [OPTIONS] [-e <PROGRAM> [ARGS...]]
     banyux-terminal msg [--socket <PATH>] <COMMAND>
+    banyux-terminal fetch [--no-logo] [--plain]     (also installed as `banyux-fetch`)
 
 OPTIONS:
     -d, --working-directory <DIR>   Start initial shell in <DIR>
@@ -296,6 +380,11 @@ OPTIONS:
     -h, --help                      Show this help message
     -v, --version                   Show version information
 
+SYSTEM INFO (`banyux-terminal fetch` / `banyux-fetch`):
+    Prints the BANYUX logo with OS, kernel, CPU, GPU, memory and disk details.
+        --no-logo                   Information only, without the logo
+        --plain                     No colors (also automatic when piped or NO_COLOR is set)
+
 IPC REMOTE COMMANDS (`banyux-terminal msg ...`):
     ping                            Verify connection to running window
     list-tabs                       List open tabs, pane counts, and CWDs
@@ -305,4 +394,36 @@ IPC REMOTE COMMANDS (`banyux-terminal msg ...`):
     set-theme <THEME_NAME>          Switch theme live (e.g. \"BANYUX Cyan\")
     reload-config                   Reload ~/.config/banyux-terminal/config.toml"
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn fetch_subcommand_and_flag_forms_parse() {
+        for first in ["fetch", "--fetch"] {
+            match parse_cli_args(&args(&[first])) {
+                Ok(CliMode::Fetch(o)) => assert_eq!(o, FetchOptions::default()),
+                _ => panic!("`{first}` must select fetch mode"),
+            }
+        }
+        match parse_cli_args(&args(&["fetch", "--no-logo", "--plain"])) {
+            Ok(CliMode::Fetch(o)) => assert!(o.no_logo && o.plain),
+            _ => panic!("flags must parse"),
+        }
+        assert!(parse_cli_args(&args(&["fetch", "--bogus"])).is_err());
+    }
+
+    #[test]
+    fn banyux_fetch_alias_is_detected_by_executable_name() {
+        assert!(invoked_as_fetch(Some("/usr/bin/banyux-fetch")));
+        assert!(invoked_as_fetch(Some("banyux-fetch")));
+        assert!(!invoked_as_fetch(Some("/usr/bin/banyux-terminal")));
+        assert!(!invoked_as_fetch(None));
+    }
 }

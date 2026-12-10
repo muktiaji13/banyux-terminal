@@ -95,6 +95,7 @@ pub struct TerminalConfig {
     pub tab_bar_always_visible: bool,
     pub confirm_close_running_process: bool,
     pub restore_session_layout: bool,
+    pub show_system_info: bool,
     pub default_split_orientation: String,
     pub active_profile: String,
 
@@ -136,6 +137,7 @@ impl Default for TerminalConfig {
             tab_bar_always_visible: true,
             confirm_close_running_process: true,
             restore_session_layout: false,
+            show_system_info: true,
             default_split_orientation: "vertical".to_string(),
             active_profile: "Default".to_string(),
             copy_on_select: false,

@@ -1,6 +1,6 @@
 # Maintainer: Mukutist <banyux-dev@mukutist.my.id>
 pkgname=banyux-terminal
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="Native Rust + GTK4 terminal emulator for BANYUX OS and Linux"
 arch=('x86_64' 'aarch64')
@@ -26,6 +26,7 @@ check() {
 package() {
   cd "$startdir/../.."
   install -Dm755 "target/release/banyux-terminal" "$pkgdir/usr/bin/banyux-terminal"
+  ln -s banyux-terminal "$pkgdir/usr/bin/banyux-fetch"
   install -Dm644 "resources/org.banyux.Terminal.desktop" "$pkgdir/usr/share/applications/org.banyux.Terminal.desktop"
   install -Dm644 "resources/icons/hicolor/scalable/apps/org.banyux.Terminal.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.banyux.Terminal.svg"
   install -Dm644 "resources/default-config.toml" "$pkgdir/usr/share/doc/$pkgname/default-config.toml"

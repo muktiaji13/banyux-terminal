@@ -43,7 +43,7 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           if [[ -z "${VERSION}" || "${VERSION}" == "${GITHUB_REF_NAME}" ]]; then
-            VERSION="0.1.0"
+            VERSION="0.1.1"
           fi
           chmod +x ./scripts/*.sh
           ./scripts/build-release-assets.sh "${VERSION}" dist

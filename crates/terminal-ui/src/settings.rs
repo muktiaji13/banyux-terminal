@@ -148,6 +148,11 @@ pub fn show_settings_window<F>(
     );
     restore_session_chk.set_active(current_cfg.restore_session_layout);
 
+    let system_info_chk = gtk4::CheckButton::with_label(
+        "Show BANYUX logo and system information when a window opens",
+    );
+    system_info_chk.set_active(current_cfg.show_system_info);
+
     let tab_always_chk =
         gtk4::CheckButton::with_label("Always show tab bar even with a single tab");
     tab_always_chk.set_active(current_cfg.tab_bar_always_visible);
@@ -163,6 +168,7 @@ pub fn show_settings_window<F>(
     let tabs_page = form_page(&[
         ("Close Guard", confirm_close_chk.clone().upcast()),
         ("Session Restore", restore_session_chk.clone().upcast()),
+        ("Startup Banner", system_info_chk.clone().upcast()),
         ("Tab Strip", tab_always_chk.clone().upcast()),
         ("Default Split Axis", split_combo.clone().upcast()),
     ]);
@@ -301,6 +307,7 @@ pub fn show_settings_window<F>(
 
             next.confirm_close_running_process = confirm_close_chk.is_active();
             next.restore_session_layout = restore_session_chk.is_active();
+            next.show_system_info = system_info_chk.is_active();
             next.tab_bar_always_visible = tab_always_chk.is_active();
             next.default_split_orientation = split_axes
                 .get(split_combo.selected() as usize)

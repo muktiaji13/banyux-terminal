@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${1:-0.1.0}"
+VERSION="${1:-0.1.1}"
 OUT_DIR="${2:-$ROOT_DIR/dist}"
 
 rm -rf "$OUT_DIR"
@@ -23,6 +23,7 @@ mkdir -p "$BUNDLE_DIR/usr/share/applications"
 mkdir -p "$BUNDLE_DIR/usr/share/icons/hicolor/scalable/apps"
 
 install -Dm755 "$ROOT_DIR/target/release/banyux-terminal" "$BUNDLE_DIR/usr/bin/banyux-terminal"
+ln -s banyux-terminal "$BUNDLE_DIR/usr/bin/banyux-fetch"
 install -Dm644 "$ROOT_DIR/resources/org.banyux.Terminal.desktop" "$BUNDLE_DIR/usr/share/applications/org.banyux.Terminal.desktop"
 install -Dm644 "$ROOT_DIR/resources/icons/hicolor/scalable/apps/org.banyux.Terminal.svg" \
     "$BUNDLE_DIR/usr/share/icons/hicolor/scalable/apps/org.banyux.Terminal.svg"

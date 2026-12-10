@@ -216,6 +216,16 @@ impl TerminalPane {
         Ok(pane)
     }
 
+    /// Writes locally generated text straight into the emulator screen. It is never
+    /// sent to the PTY, so the shell does not see (or execute) any of it.
+    pub fn print_local(&self, text: &str) {
+        let bytes = text.replace('\n', "\r\n");
+        if let Ok(mut st) = self.inner.try_borrow_mut() {
+            st.emulator.feed_bytes(bytes.as_bytes());
+        }
+        self.canvas.queue_draw();
+    }
+
     pub fn drain_pty_events(self: &Rc<Self>) {
         self.wakeup_pending.store(false, Ordering::Release);
 

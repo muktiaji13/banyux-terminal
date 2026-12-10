@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Release bundles ship this script at their root (next to usr/); a source checkout keeps it in scripts/.
+if [[ -x "$SCRIPT_DIR/usr/bin/banyux-terminal" || -x "$SCRIPT_DIR/bin/banyux-terminal" ]]; then
+    ROOT_DIR="$SCRIPT_DIR"
+else
+    ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+fi
 PREFIX="${PREFIX:-$HOME/.local}"
 BIN_DIR="$PREFIX/bin"
 APP_DIR="$PREFIX/share/applications"
@@ -42,6 +48,9 @@ fi
 sed -i "s|^Exec=banyux-terminal|Exec=${BIN_DIR}/banyux-terminal|g" "$APP_DIR/org.banyux.Terminal.desktop"
 sed -i "s|^TryExec=banyux-terminal|TryExec=${BIN_DIR}/banyux-terminal|g" "$APP_DIR/org.banyux.Terminal.desktop"
 chmod 0644 "$APP_DIR/org.banyux.Terminal.desktop"
+
+# `banyux-fetch` = same binary, prints the BANYUX logo with system details.
+ln -sf banyux-terminal "$BIN_DIR/banyux-fetch"
 
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     gtk-update-icon-cache -f -t "$HICOLOR_DIR" >/dev/null 2>&1 || true

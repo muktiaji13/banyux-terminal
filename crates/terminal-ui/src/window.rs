@@ -12,6 +12,7 @@ use terminal_core::config::{ConfigLoadReport, TerminalConfig};
 use terminal_core::keyboard::ShortcutAction;
 use terminal_core::search::SearchOptions;
 use terminal_core::session::{SavedPaneLayout, SavedSession, SplitAxis};
+use terminal_core::sysinfo::{self, RenderOptions, SystemInfo};
 use terminal_core::theme::ColorTheme;
 use terminal_pty::{
     resolve_user_shell, resolve_working_directory, IpcRequest, IpcResponse, IpcServer, IpcTabInfo,
@@ -24,6 +25,9 @@ use crate::search_bar::{SearchBarCallbacks, SearchBarWidget};
 use crate::settings::show_settings_window;
 use crate::style::install_banyux_css;
 use crate::tabs::TerminalTab;
+
+/// Startup banner width: fits a classic 80-column window without wrapping.
+const STARTUP_BANNER_COLS: usize = 80;
 
 static NEXT_WIN_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -460,7 +464,31 @@ impl WindowState {
             .unwrap_or_else(|| self.config.borrow().active_profile.clone());
         let cwd_opt = self.launch_opts.working_directory.clone();
         let direct_cmd = self.launch_opts.direct_command.clone();
-        let _ = self.create_new_tab(cwd_opt.as_deref(), Some(&profile_name), direct_cmd, None);
+        let is_default_shell = direct_cmd.is_none();
+        let created =
+            self.create_new_tab(cwd_opt.as_deref(), Some(&profile_name), direct_cmd, None);
+        if is_default_shell && self.config.borrow().show_system_info {
+            if let Ok(idx) = created {
+                self.show_startup_banner(idx);
+            }
+        }
+    }
+
+    /// Prints the BANYUX logo + system details into the first pane of a new window.
+    /// Rendered locally by the emulator, never typed into the shell.
+    fn show_startup_banner(self: &Rc<Self>, tab_idx: usize) {
+        let pane = self
+            .tabs
+            .borrow()
+            .get(tab_idx)
+            .and_then(|tab| tab.active_pane());
+        let Some(pane) = pane else {
+            return;
+        };
+        let label = format!("BANYUX Terminal {}", env!("CARGO_PKG_VERSION"));
+        let info = SystemInfo::collect(&label);
+        let banner = sysinfo::render(&info, &RenderOptions::embedded(STARTUP_BANNER_COLS));
+        pane.print_local(&banner);
     }
 
     fn restore_from_saved_session(self: &Rc<Self>, saved: &SavedSession) -> bool {

@@ -37,6 +37,7 @@ If `config.toml` contains a syntax error or out-of-range setting, BANYUX Termina
 | `tab_bar_always_visible` | Bool | `true` | Keeps tab bar visible even with 1 tab |
 | `confirm_close_running_process` | Bool | `true` | Prompts before closing a tab/pane with an active foreground job |
 | `restore_session_layout` | Bool | `false` | Saves and restores tab/split layout & CWDs on restart |
+| `show_system_info` | Bool | `true` | Prints the BANYUX logo with OS, kernel, CPU, GPU, memory and disk details in the first tab of a new window (never typed into your shell). Run it any time with `banyux-fetch` |
 | `copy_on_select` | Bool | `false` | Automatically copies mouse selection to system clipboard |
 | `confirm_multiline_paste` | Bool | `true` | Shows preview dialog before pasting multiline or risky shell commands |
 | `allow_osc52_clipboard` | Bool | `false` | Permits CLI apps to write system clipboard via `OSC 52` |

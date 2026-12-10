@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${1:-0.1.0}"
+VERSION="${1:-0.1.1}"
 OUT_DIR="${2:-$ROOT_DIR/dist}"
 ARCH="${DEB_ARCH:-amd64}"
 PKG_NAME="banyux-terminal"
@@ -21,6 +21,7 @@ mkdir -p "$STAGE_DIR/pkg/usr/share/icons/hicolor/scalable/apps"
 mkdir -p "$STAGE_DIR/pkg/usr/share/doc/$PKG_NAME"
 
 install -Dm755 "$ROOT_DIR/target/release/banyux-terminal" "$STAGE_DIR/pkg/usr/bin/banyux-terminal"
+ln -s banyux-terminal "$STAGE_DIR/pkg/usr/bin/banyux-fetch"
 install -Dm644 "$ROOT_DIR/resources/org.banyux.Terminal.desktop" "$STAGE_DIR/pkg/usr/share/applications/org.banyux.Terminal.desktop"
 sed -i 's|^Exec=.*banyux-terminal|Exec=/usr/bin/banyux-terminal|g' "$STAGE_DIR/pkg/usr/share/applications/org.banyux.Terminal.desktop"
 sed -i 's|^TryExec=.*banyux-terminal|TryExec=/usr/bin/banyux-terminal|g' "$STAGE_DIR/pkg/usr/share/applications/org.banyux.Terminal.desktop"
@@ -51,6 +52,7 @@ Description: Native GTK4 terminal emulator for BANYUX OS and Linux
  BANYUX Terminal is a fast, lightweight native Linux terminal emulator built in
  Rust and GTK4 featuring tabs, split panes, bounded scrollback, GPU/CPU batched
  cell rendering, scrollback search, command palette, and TOML configuration.
+ Includes banyux-fetch, which prints the BANYUX logo with OS and hardware details.
 EOF
 
 chmod 0755 "$STAGE_DIR/pkg/DEBIAN"

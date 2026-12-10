@@ -14,7 +14,7 @@
 ```bash
 sha256sum -c SHA256SUMS --ignore-missing
 sudo apt-get update
-sudo apt-get install -y ./banyux-terminal_0.1.0_amd64.deb
+sudo apt-get install -y ./banyux-terminal_0.1.1_amd64.deb
 ```
 
 Setelah selesai, **BANYUX Terminal** langsung muncul di menu pencarian aplikasi desktop Anda.
@@ -25,8 +25,8 @@ Setelah selesai, **BANYUX Terminal** langsung muncul di menu pencarian aplikasi 
 
 ```bash
 sha256sum -c SHA256SUMS --ignore-missing
-tar -xzf banyux-terminal-0.1.0-linux-x86_64.tar.gz
-cd banyux-terminal-0.1.0-linux-x86_64
+tar -xzf banyux-terminal-0.1.1-linux-x86_64.tar.gz
+cd banyux-terminal-0.1.1-linux-x86_64
 ./install.sh
 ```
 

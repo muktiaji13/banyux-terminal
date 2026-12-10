@@ -474,8 +474,9 @@ impl TerminalScreen {
         if new_rows < self.rows {
             let excess = self.rows - new_rows;
             if !self.in_alt_screen {
-                // Only push non-blank excess lines above the cursor into scrollback.
-                let pushable = self.cursor_row.min(excess);
+                // Scroll only as much as needed to keep the cursor visible; rows below
+                // the cursor are simply truncated, never the content above it.
+                let pushable = (self.cursor_row + 1).saturating_sub(new_rows).min(excess);
                 for _ in 0..pushable {
                     let removed = self.primary.remove(0);
                     self.scrollback.push(removed);

@@ -80,7 +80,7 @@ User configuration in `~/.config/banyux-terminal/` is preserved on uninstall.
 - **Ubuntu 24.04+ / BANYUX OS (`.deb`):**
   ```bash
   ./scripts/build-deb.sh
-  sudo apt install ./target/debian/banyux-terminal_0.1.0_amd64.deb
+  sudo apt install ./target/debian/banyux-terminal_0.1.1_amd64.deb
   ```
 - **Arch Linux (`PKGBUILD`):**
   ```bash
@@ -89,6 +89,22 @@ User configuration in `~/.config/banyux-terminal/` is preserved on uninstall.
   ```
 
 ---
+
+## System Info (`banyux-fetch`)
+
+New windows open with the BANYUX logo next to your OS, kernel, uptime, packages, shell, desktop,
+CPU, GPU, memory and disk details. It is drawn by the terminal itself (never typed into your shell)
+and uses no external tool such as `fastfetch`/`neofetch`.
+
+```bash
+banyux-fetch              # same as: banyux-terminal fetch
+banyux-fetch --no-logo    # information only
+banyux-fetch --plain      # no colors (automatic when piped or NO_COLOR is set)
+```
+
+Turn the startup banner off with `show_system_info = false` in `~/.config/banyux-terminal/config.toml`
+or in Settings -> Tabs & Splits -> Startup Banner. The logo art is generated from
+`resources/branding/banyux-logo.png` by `scripts/gen-logo-art.py`.
 
 ## Default Keyboard Shortcuts
 

@@ -25,6 +25,8 @@ show_sidebar = false
 tab_bar_always_visible = true
 confirm_close_running_process = true
 restore_session_layout = false
+# Show OS/hardware details next to the BANYUX logo when a window opens (same as `banyux-terminal --fetch`)
+show_system_info = true
 default_split_orientation = "vertical"
 active_profile = "Default"
 

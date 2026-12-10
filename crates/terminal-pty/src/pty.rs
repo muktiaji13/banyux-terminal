@@ -568,7 +568,10 @@ fn build_child_environment(overrides: &BTreeMap<String, String>) -> Vec<CString>
     map.insert("TERM".into(), "xterm-256color".into());
     map.insert("COLORTERM".into(), "truecolor".into());
     map.insert("TERM_PROGRAM".into(), "BANYUX_Terminal".into());
-    map.insert("TERM_PROGRAM_VERSION".into(), "0.1.0".into());
+    map.insert(
+        "TERM_PROGRAM_VERSION".into(),
+        env!("CARGO_PKG_VERSION").into(),
+    );
     map.insert("BANYUX_TERMINAL".into(), "1".into());
 
     for (k, v) in overrides {

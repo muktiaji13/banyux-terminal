@@ -7,6 +7,7 @@ pub mod screen;
 pub mod scrollback;
 pub mod search;
 pub mod session;
+pub mod sysinfo;
 pub mod theme;
 
 use crate::parser::VtParser;
@@ -180,6 +181,33 @@ mod tests {
         term.resize(20, 4);
         assert_eq!(term.screen.scrollback.len(), 0);
         assert_eq!(term.screen.screen_text(), "one\ntwo\nthree\nfour");
+    }
+
+    #[test]
+    fn shrinking_keeps_content_visible_when_cursor_still_fits() {
+        // A 17-line banner plus prompt on a 30-row screen, then the window shrinks to 25 rows:
+        // nothing may be pushed into scrollback because the cursor row still fits.
+        let mut term = TerminalEmulator::new(40, 30, 100);
+        for i in 0..17 {
+            term.feed_bytes(format!("line{i}\r\n").as_bytes());
+        }
+        term.feed_bytes(b"$ ");
+        assert_eq!(term.screen.cursor_position(), (17, 2));
+
+        term.resize(40, 25);
+        assert_eq!(
+            term.screen.scrollback.len(),
+            0,
+            "top lines must stay on screen"
+        );
+        assert!(term.screen.screen_text().starts_with("line0\nline1"));
+        assert_eq!(term.screen.cursor_position(), (17, 2));
+
+        // Shrinking below the cursor row must still scroll just enough to keep it visible.
+        term.resize(40, 10);
+        assert_eq!(term.screen.scrollback.len(), 8);
+        assert_eq!(term.screen.cursor_position(), (9, 2));
+        assert!(term.screen.screen_text().ends_with("$"));
     }
 
     #[test]

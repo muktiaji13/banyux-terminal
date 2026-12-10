@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PREFIX="${PREFIX:-$HOME/.local}"
-rm -f "$PREFIX/bin/banyux-terminal"
+rm -f "$PREFIX/bin/banyux-terminal" "$PREFIX/bin/banyux-fetch"
 rm -f "$PREFIX/share/applications/org.banyux.Terminal.desktop"
 rm -f "$PREFIX/share/icons/hicolor/scalable/apps/org.banyux.Terminal.svg"
 for sz in 16 24 32 48 64 128 256; do
