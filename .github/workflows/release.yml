@@ -1,0 +1,66 @@
+name: Release BANYUX Terminal
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release-ubuntu-2404:
+    name: Build, Verify & Release (Ubuntu 24.04 amd64)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install GTK4, Xvfb & packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config dpkg-dev desktop-file-utils \
+            libgtk-4-dev xvfb xauth dbus-x11 zsh nano tmux htop python3 openssh-client
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Run fmt, Clippy & headless Xvfb test suite
+        env:
+          GDK_BACKEND: x11
+          GSK_RENDERER: cairo
+          GTK_A11Y: none
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          xvfb-run -a -s "-noreset -screen 0 1280x800x24" cargo test --workspace -- --test-threads=1
+
+      - name: Build & verify .deb and .tar.gz release assets
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ -z "${VERSION}" || "${VERSION}" == "${GITHUB_REF_NAME}" ]]; then
+            VERSION="0.1.0"
+          fi
+          chmod +x ./scripts/*.sh
+          ./scripts/build-release-assets.sh "${VERSION}" dist
+          (cd dist && sha256sum -c SHA256SUMS)
+          sudo apt-get install -y "./dist/banyux-terminal_${VERSION}_amd64.deb"
+          /usr/bin/banyux-terminal --version
+          /usr/bin/banyux-terminal --check-config
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: packaging/release/INSTALL.md
+          files: |
+            dist/*.deb
+            dist/*.tar.gz
+            dist/install.sh
+            dist/INSTALL.md
+            dist/SHA256SUMS
+          generate_release_notes: true
