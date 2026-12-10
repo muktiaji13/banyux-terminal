@@ -1,0 +1,19 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=BANYUX Terminal
+GenericName=Terminal Emulator
+Comment=Fast native GTK4 terminal emulator for BANYUX OS and Linux
+Exec=banyux-terminal
+TryExec=banyux-terminal
+Icon=org.banyux.Terminal
+Terminal=false
+Categories=System;TerminalEmulator;Utility;
+Keywords=terminal;shell;prompt;command;commandline;cli;bash;zsh;banyux;
+StartupNotify=true
+StartupWMClass=org.banyux.Terminal
+Actions=new-window;
+
+[Desktop Action new-window]
+Name=New Terminal Window
+Exec=banyux-terminal

@@ -1,0 +1,19 @@
+[package]
+name = "banyux-terminal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "banyux-terminal"
+path = "src/main.rs"
+
+[dependencies]
+terminal-core = { path = "../../crates/terminal-core" }
+terminal-pty = { path = "../../crates/terminal-pty" }
+terminal-ui = { path = "../../crates/terminal-ui" }
+gtk4.workspace = true
+gio.workspace = true
+glib.workspace = true
+libc.workspace = true

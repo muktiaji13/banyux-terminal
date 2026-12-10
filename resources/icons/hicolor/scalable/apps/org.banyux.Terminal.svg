@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="promptGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="8" y="12" width="112" height="104" rx="18" fill="url(#bgGrad)" stroke="url(#borderGrad)" stroke-width="3.5"/>
+  <path d="M 10 30 Q 10 14 26 14 L 102 14 Q 118 14 118 30 L 118 34 L 10 34 Z" fill="#141e33"/>
+  <line x1="10" y1="34" x2="118" y2="34" stroke="#1e293b" stroke-width="2"/>
+
+  <circle cx="24" cy="24" r="4" fill="#3b82f6"/>
+  <circle cx="37" cy="24" r="4" fill="#06b6d4"/>
+  <circle cx="50" cy="24" r="4" fill="#334155"/>
+
+  <path d="M 30 56 L 50 70 L 30 84" fill="none" stroke="url(#promptGrad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="58" y="78" width="32" height="7" rx="3.5" fill="#38bdf8"/>
+</svg>

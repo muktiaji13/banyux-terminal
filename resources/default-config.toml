@@ -1,0 +1,89 @@
+# BANYUX Terminal Default Configuration
+# Copy to ~/.config/banyux-terminal/config.toml to customize.
+
+font_family = "Monospace"
+font_size = 11.0
+line_spacing = 1.05
+bold_is_bright = true
+
+# Built-in themes: "BANYUX Dark", "BANYUX Graphite", "BANYUX Blue", "BANYUX Cyan", "BANYUX Light", or "Custom"
+theme = "BANYUX Dark"
+background_opacity = 1.0
+
+# Empty string auto-detects user shell ($SHELL / /etc/passwd)
+shell = ""
+working_directory = ""
+
+scrollback_lines = 10000
+cursor_shape = "block"
+cursor_blink = false
+
+window_width = 1040
+window_height = 660
+show_toolbar = false
+show_sidebar = false
+tab_bar_always_visible = true
+confirm_close_running_process = true
+restore_session_layout = false
+default_split_orientation = "vertical"
+active_profile = "Default"
+
+copy_on_select = false
+confirm_multiline_paste = true
+allow_osc52_clipboard = false
+scroll_lines_per_notch = 3
+
+# "auto" (GTK4 GSK GPU + automatic CPU fallback), "gpu", or "cpu"
+rendering_backend = "auto"
+max_cached_rows = 256
+audible_bell = false
+visual_bell = true
+enable_ipc_socket = false
+
+[shortcuts]
+new_tab = "Ctrl+Shift+T"
+close_tab = "Ctrl+Shift+W"
+next_tab = "Ctrl+Tab"
+prev_tab = "Ctrl+Shift+Tab"
+copy = "Ctrl+Shift+C"
+paste = "Ctrl+Shift+V"
+search = "Ctrl+Shift+F"
+zoom_in = "Ctrl+Plus"
+zoom_out = "Ctrl+Minus"
+zoom_reset = "Ctrl+0"
+split_vertical = "Ctrl+Shift+Enter"
+split_horizontal = "Ctrl+Shift+O"
+close_pane = "Ctrl+Shift+X"
+focus_next_pane = "Ctrl+Shift+Right"
+new_window = "Ctrl+Shift+N"
+command_palette = "Ctrl+Shift+P"
+open_settings = "Ctrl+Shift+Comma"
+reload_config = "Ctrl+Shift+R"
+clear_scrollback = "Ctrl+Shift+K"
+toggle_sidebar = "Ctrl+Shift+B"
+toggle_fullscreen = "F11"
+scroll_page_up = "Shift+PageUp"
+scroll_page_down = "Shift+PageDown"
+scroll_to_top = "Shift+Home"
+scroll_to_bottom = "Shift+End"
+
+[[profiles]]
+name = "Default"
+theme = "BANYUX Dark"
+font_family = "Monospace"
+font_size = 11.0
+scrollback_lines = 10000
+
+[[profiles]]
+name = "BANYUX Cyan Ops"
+theme = "BANYUX Cyan"
+font_family = "Monospace"
+font_size = 10.5
+scrollback_lines = 20000
+
+[[profiles]]
+name = "Daylight Presentation"
+theme = "BANYUX Light"
+font_family = "Monospace"
+font_size = 12.5
+scrollback_lines = 10000

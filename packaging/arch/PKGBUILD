@@ -1,0 +1,33 @@
+# Maintainer: Mukutist <banyux-dev@mukutist.my.id>
+pkgname=banyux-terminal
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Native Rust + GTK4 terminal emulator for BANYUX OS and Linux"
+arch=('x86_64' 'aarch64')
+url="https://github.com/muktiaji13/banyux-terminal"
+license=('GPL-3.0-or-later')
+depends=('gtk4' 'glib2' 'pango' 'cairo' 'gdk-pixbuf2' 'hicolor-icon-theme')
+makedepends=('cargo')
+provides=('banyux-terminal')
+source=()
+sha256sums=()
+
+build() {
+  cd "$startdir/../.."
+  export CARGO_TARGET_DIR=target
+  cargo build --frozen --release -p banyux-terminal || cargo build --release -p banyux-terminal
+}
+
+check() {
+  cd "$startdir/../.."
+  cargo test --release -p terminal-core -p terminal-pty
+}
+
+package() {
+  cd "$startdir/../.."
+  install -Dm755 "target/release/banyux-terminal" "$pkgdir/usr/bin/banyux-terminal"
+  install -Dm644 "resources/org.banyux.Terminal.desktop" "$pkgdir/usr/share/applications/org.banyux.Terminal.desktop"
+  install -Dm644 "resources/icons/hicolor/scalable/apps/org.banyux.Terminal.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.banyux.Terminal.svg"
+  install -Dm644 "resources/default-config.toml" "$pkgdir/usr/share/doc/$pkgname/default-config.toml"
+  install -Dm644 "LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

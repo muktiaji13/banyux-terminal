@@ -1,0 +1,27 @@
+# BANYUX Terminal Release Checklist (v0.1.0)
+
+- [x] **Stage 0 Audit:** `docs/KITTY_REFERENCE_ANALYSIS.md` and `docs/ARCHITECTURE.md` completed prior to feature expansion.
+- [x] **Modular Rust Workspace:** Hard boundary separating `terminal-core`, `terminal-pty`, `terminal-ui`, and `banyux-terminal`.
+- [x] **Code Quality & Formatting:**
+  - [x] `cargo fmt --all -- --check` clean
+  - [x] `cargo clippy --workspace --all-targets -- -D warnings` zero warnings
+  - [x] Zero `.unwrap()` / `.expect()` in non-test production code
+- [x] **Automated Tests:**
+  - [x] Unit tests (`terminal-core`): cells, VT/CSI/OSC/APC parser, SGR 16/256/TrueColor, Unicode wide CJK/Emoji/combining marks, scroll regions, resize, alternate screen, selection, scrollback, TOML recovery, shortcuts
+  - [x] Integration tests (`terminal-pty`): POSIX PTY shell spawn, resize (`TIOCSWINSZ`), `Ctrl+C` (`SIGINT`), clean exit & PID reaping, `25,000`-line flood, `SO_PEERCRED` Unix socket IPC
+  - [x] CLI Compatibility tests (`cli_compatibility`): `bash`, `zsh`, `nvim`, `nano`, `tmux`, `htop`, `python3`, `node`, `ssh`
+  - [x] GTK4 UI lifecycle test (`terminal-ui`): tabs, split panes, PTY main-loop drain, scrollback search, theme switch, zoom, clean window close under Xvfb
+- [x] **Security Hardening:**
+  - [x] Root execution guard (`geteuid() != 0`)
+  - [x] Direct `execvpe` argv spawning (zero shell string concatenation)
+  - [x] Multiline paste confirmation dialog & bracketed paste escape sanitization
+  - [x] Bounded scrollback, parser buffers, regex DFA size, and direct-only `APC G` images
+  - [x] `0600` `SO_PEERCRED`-verified opt-in IPC socket
+- [x] **Performance & Low-End Hardware Validation:**
+  - [x] Measured on Intel Celeron N4020 (8 GB RAM, Intel UHD Graphics 600) and recorded in `docs/PERFORMANCE.md`
+- [x] **Desktop Integration & Packaging:**
+  - [x] `resources/org.banyux.Terminal.desktop`
+  - [x] `resources/icons/hicolor/scalable/apps/org.banyux.Terminal.svg`
+  - [x] `scripts/install.sh` and `scripts/uninstall.sh`
+  - [x] `scripts/build-deb.sh` (verified `.deb` package output)
+  - [x] `packaging/arch/PKGBUILD`

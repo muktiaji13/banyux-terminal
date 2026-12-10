@@ -1,0 +1,20 @@
+[package]
+name = "terminal-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+terminal-core = { path = "../terminal-core" }
+terminal-pty = { path = "../terminal-pty" }
+gtk4.workspace = true
+gio.workspace = true
+glib.workspace = true
+gdk-pixbuf.workspace = true
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
