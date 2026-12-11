@@ -86,6 +86,7 @@ pub struct PaneInner {
     pub active_search_idx: Option<usize>,
     pub exit_info: Option<ExitInfo>,
     pub drag_start_cell: Option<SelectionPoint>,
+    pub drag_pointer_xy: Option<(f64, f64)>,
     pub last_title: String,
     pub last_cwd: Option<String>,
 }
@@ -98,12 +99,16 @@ pub struct TerminalPane {
     wakeup_pending: Arc<AtomicBool>,
     on_meta_changed: Rc<dyn Fn()>,
     blink_source: RefCell<Option<glib::SourceId>>,
+    drag_autoscroll_source: RefCell<Option<glib::SourceId>>,
     im_context: gtk4::IMMulticontext,
 }
 
 impl Drop for TerminalPane {
     fn drop(&mut self) {
         if let Some(src) = self.blink_source.borrow_mut().take() {
+            src.remove();
+        }
+        if let Some(src) = self.drag_autoscroll_source.borrow_mut().take() {
             src.remove();
         }
         let id = self.id;
@@ -185,6 +190,7 @@ impl TerminalPane {
             active_search_idx: None,
             exit_info: None,
             drag_start_cell: None,
+            drag_pointer_xy: None,
             last_title: String::new(),
             last_cwd: initial_cwd,
         }));
@@ -200,6 +206,7 @@ impl TerminalPane {
             wakeup_pending,
             on_meta_changed: Rc::clone(&callbacks.on_meta_changed),
             blink_source: RefCell::new(None),
+            drag_autoscroll_source: RefCell::new(None),
             im_context,
         });
 
@@ -572,10 +579,12 @@ impl TerminalPane {
                                 _ => {
                                     let pt = SelectionPoint { abs_line, col };
                                     st.drag_start_cell = Some(pt);
+                                    st.drag_pointer_xy = Some((x, y));
                                     st.emulator.screen.selection = None;
                                 }
                             }
                         }
+                        pane.stop_drag_autoscroll();
                         pane.canvas.queue_draw();
                     }
                     2 => {
@@ -624,7 +633,9 @@ impl TerminalPane {
                         return;
                     }
 
+                    pane.stop_drag_autoscroll();
                     st.drag_start_cell = None;
+                    st.drag_pointer_xy = None;
                     if button == 1 {
                         if let Some(sel_txt) = st.emulator.screen.selected_text() {
                             auto_copied = Some((sel_txt, st.copy_on_select));
@@ -642,7 +653,78 @@ impl TerminalPane {
             self.canvas.add_controller(click_ctrl);
         }
 
-        // 7. Drag selection & mouse motion reporting
+        // 7. Drag selection with GTK pointer grab + viewport edge autoscroll
+        {
+            let drag_ctrl = gtk4::GestureDrag::builder().button(1).build();
+            let weak_begin = Rc::downgrade(self);
+            drag_ctrl.connect_drag_begin(move |_, x, y| {
+                let Some(pane) = weak_begin.upgrade() else {
+                    return;
+                };
+                if let Ok(mut st) = pane.inner.try_borrow_mut() {
+                    if st.drag_start_cell.is_some() {
+                        st.drag_pointer_xy = Some((x, y));
+                    }
+                };
+            });
+
+            let weak_upd = Rc::downgrade(self);
+            drag_ctrl.connect_drag_update(move |ctrl, dx, dy| {
+                let Some(pane) = weak_upd.upgrade() else {
+                    return;
+                };
+                let Some((sx, sy)) = ctrl.start_point() else {
+                    return;
+                };
+                let cur_x = sx + dx;
+                let cur_y = sy + dy;
+                let mut redraw = false;
+                let mut need_autoscroll = false;
+                let canvas_h = pane.canvas.height() as f64;
+                if let Ok(mut st) = pane.inner.try_borrow_mut() {
+                    if st.drag_start_cell.is_some() {
+                        st.drag_pointer_xy = Some((cur_x, cur_y));
+                        redraw = pane.update_drag_selection_at(&mut st, cur_x, cur_y);
+                        need_autoscroll = !st.emulator.screen.in_alt_screen()
+                            && drag_autoscroll_delta(cur_y, canvas_h) != 0;
+                    }
+                }
+                if need_autoscroll {
+                    pane.ensure_drag_autoscroll();
+                } else {
+                    pane.stop_drag_autoscroll();
+                }
+                if redraw {
+                    pane.canvas.queue_draw();
+                }
+            });
+
+            let weak_end = Rc::downgrade(self);
+            drag_ctrl.connect_drag_end(move |_, _, _| {
+                let Some(pane) = weak_end.upgrade() else {
+                    return;
+                };
+                pane.stop_drag_autoscroll();
+                let mut auto_copied: Option<(String, bool)> = None;
+                if let Ok(mut st) = pane.inner.try_borrow_mut() {
+                    if st.drag_start_cell.take().is_some() {
+                        st.drag_pointer_xy = None;
+                        if let Some(sel_txt) = st.emulator.screen.selected_text() {
+                            auto_copied = Some((sel_txt, st.copy_on_select));
+                        }
+                    }
+                }
+                if let Some((txt, copy_clip)) = auto_copied {
+                    copy_text_to_primary_selection(&txt);
+                    if copy_clip {
+                        copy_text_to_clipboard(&txt);
+                    }
+                }
+            });
+            self.canvas.add_controller(drag_ctrl);
+        }
+
+        // 8. Hover URL detection & mouse motion reporting
         {
             let motion_ctrl = gtk4::EventControllerMotion::new();
             let weak_motion = Rc::downgrade(self);
@@ -656,6 +738,8 @@ impl TerminalPane {
 
                 let mut redraw = false;
                 let mut hover_url = false;
+                let mut need_autoscroll = false;
+                let canvas_h = pane.canvas.height() as f64;
                 if let Ok(mut st) = pane.inner.try_borrow_mut() {
                     let (col, v_row) = pane.pixel_to_cell(&st, x, y);
                     let abs_line = st.emulator.screen.viewport_start_abs_line() + v_row;
@@ -689,19 +773,15 @@ impl TerminalPane {
                         return;
                     }
 
-                    if left_down {
-                        if let Some(anchor) = st.drag_start_cell {
-                            let head = SelectionPoint { abs_line, col };
-                            if anchor != head || st.emulator.screen.selection.is_some() {
-                                st.emulator.screen.selection = Some(Selection {
-                                    anchor,
-                                    head,
-                                    mode: SelectionMode::Normal,
-                                });
-                                redraw = true;
-                            }
-                        }
+                    if left_down && st.drag_start_cell.is_some() {
+                        st.drag_pointer_xy = Some((x, y));
+                        redraw = pane.update_drag_selection_at(&mut st, x, y);
+                        need_autoscroll = !st.emulator.screen.in_alt_screen()
+                            && drag_autoscroll_delta(y, canvas_h) != 0;
                     }
+                }
+                if need_autoscroll {
+                    pane.ensure_drag_autoscroll();
                 }
                 pane.canvas
                     .set_cursor_from_name(Some(if hover_url { "pointer" } else { "text" }));
@@ -712,7 +792,7 @@ impl TerminalPane {
             self.canvas.add_controller(motion_ctrl);
         }
 
-        // 8. Mouse Wheel Scrollback / Alternate Screen & SGR Mouse Wheel forwarding
+        // 9. Mouse Wheel Scrollback / Alternate Screen & SGR Mouse Wheel forwarding
         {
             let scroll_ctrl =
                 gtk4::EventControllerScroll::new(gtk4::EventControllerScrollFlags::VERTICAL);
@@ -779,6 +859,71 @@ impl TerminalPane {
             cx.min(st.emulator.screen.cols().saturating_sub(1)),
             cy.min(st.emulator.screen.rows().saturating_sub(1)),
         )
+    }
+
+    fn update_drag_selection_at(&self, st: &mut PaneInner, x: f64, y: f64) -> bool {
+        let Some(anchor) = st.drag_start_cell else {
+            return false;
+        };
+        let (col, v_row) = self.pixel_to_cell(st, x, y);
+        let abs_line = st.emulator.screen.viewport_start_abs_line() + v_row;
+        let head = SelectionPoint { abs_line, col };
+        let changed = match st.emulator.screen.selection {
+            Some(sel) => sel.anchor != anchor || sel.head != head,
+            None => anchor != head,
+        };
+        if changed {
+            st.emulator.screen.selection = Some(Selection {
+                anchor,
+                head,
+                mode: SelectionMode::Normal,
+            });
+        }
+        changed
+    }
+
+    fn stop_drag_autoscroll(&self) {
+        if let Some(src) = self.drag_autoscroll_source.borrow_mut().take() {
+            src.remove();
+        }
+    }
+
+    fn ensure_drag_autoscroll(self: &Rc<Self>) {
+        if self.drag_autoscroll_source.borrow().is_some() {
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        let src = glib::timeout_add_local(Duration::from_millis(45), move || {
+            let Some(pane) = weak.upgrade() else {
+                return glib::ControlFlow::Break;
+            };
+            let canvas_h = pane.canvas.height() as f64;
+            let mut keep_running = false;
+            let mut redraw = false;
+            if let Ok(mut st) = pane.inner.try_borrow_mut() {
+                if let (Some(_anchor), Some((px, py))) = (st.drag_start_cell, st.drag_pointer_xy) {
+                    let delta = drag_autoscroll_delta(py, canvas_h);
+                    if delta != 0 && !st.emulator.screen.in_alt_screen() {
+                        keep_running = true;
+                        let before = st.emulator.screen.scroll_offset();
+                        st.emulator.screen.scroll_viewport_delta(delta);
+                        let scrolled = st.emulator.screen.scroll_offset() != before;
+                        let sel_updated = pane.update_drag_selection_at(&mut st, px, py);
+                        redraw = scrolled || sel_updated;
+                    }
+                }
+            }
+            if redraw {
+                pane.canvas.queue_draw();
+            }
+            if keep_running {
+                glib::ControlFlow::Continue
+            } else {
+                *pane.drag_autoscroll_source.borrow_mut() = None;
+                glib::ControlFlow::Break
+            }
+        });
+        *self.drag_autoscroll_source.borrow_mut() = Some(src);
     }
 
     pub fn send_user_bytes(&self, bytes: &[u8]) {
@@ -1510,5 +1655,51 @@ pub fn gdk_key_to_keycode(key: gdk::Key) -> Option<KeyCode> {
         gdk::Key::plus | gdk::Key::KP_Add => Some(KeyCode::Char('+')),
         gdk::Key::minus | gdk::Key::KP_Subtract => Some(KeyCode::Char('-')),
         _ => key.to_unicode().map(KeyCode::Char),
+    }
+}
+
+pub fn drag_autoscroll_delta(y: f64, canvas_h: f64) -> isize {
+    if canvas_h <= 16.0 {
+        return 0;
+    }
+    let top_edge = (CANVAS_PAD_PX as f64) + 2.0;
+    if y <= top_edge {
+        if y < -28.0 {
+            3
+        } else if y < -4.0 {
+            2
+        } else {
+            1
+        }
+    } else {
+        let bottom_edge = canvas_h - (CANVAS_PAD_PX as f64) - 2.0;
+        if y >= bottom_edge {
+            if y > canvas_h + 28.0 {
+                -3
+            } else if y > canvas_h + 4.0 {
+                -2
+            } else {
+                -1
+            }
+        } else {
+            0
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::drag_autoscroll_delta;
+
+    #[test]
+    fn drag_autoscroll_scrolls_up_above_top_and_down_below_bottom() {
+        assert_eq!(drag_autoscroll_delta(150.0, 500.0), 0);
+        assert_eq!(drag_autoscroll_delta(2.0, 500.0), 1);
+        assert_eq!(drag_autoscroll_delta(-10.0, 500.0), 2);
+        assert_eq!(drag_autoscroll_delta(-40.0, 500.0), 3);
+        assert_eq!(drag_autoscroll_delta(495.0, 500.0), -1);
+        assert_eq!(drag_autoscroll_delta(510.0, 500.0), -2);
+        assert_eq!(drag_autoscroll_delta(540.0, 500.0), -3);
+        assert_eq!(drag_autoscroll_delta(-10.0, 0.0), 0);
     }
 }
