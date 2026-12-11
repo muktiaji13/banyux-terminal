@@ -124,7 +124,12 @@ fn main() -> ExitCode {
                 .map(|p| TerminalConfig::load_from_path(p).config.rendering_backend)
                 .unwrap_or_else(|| TerminalConfig::load_default().config.rendering_backend);
 
-            if backend.eq_ignore_ascii_case("cpu") && std::env::var_os("GSK_RENDERER").is_none() {
+            if !backend.eq_ignore_ascii_case("gpu")
+                && !backend.eq_ignore_ascii_case("gl")
+                && !backend.eq_ignore_ascii_case("opengl")
+                && !backend.eq_ignore_ascii_case("vulkan")
+                && std::env::var_os("GSK_RENDERER").is_none()
+            {
                 std::env::set_var("GSK_RENDERER", "cairo");
             }
 
@@ -154,12 +159,19 @@ fn parse_cli_args(args: &[String]) -> Result<CliMode, String> {
         }
     }
 
-    let mut opts = LaunchOptions::default();
+    let mut opts = LaunchOptions {
+        start_maximized: true,
+        ..LaunchOptions::default()
+    };
     let mut i = 0usize;
     while i < args.len() {
         match args[i].as_str() {
             "-h" | "--help" => return Ok(CliMode::PrintHelp),
             "-v" | "--version" => return Ok(CliMode::PrintVersion),
+            "--no-maximize" => {
+                opts.start_maximized = false;
+                i += 1;
+            }
             "--check-config" => {
                 let next_path = args
                     .get(i + 1)

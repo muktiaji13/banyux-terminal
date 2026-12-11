@@ -53,6 +53,7 @@ pub struct LaunchOptions {
     pub direct_command: Option<Vec<String>>,
     pub force_ipc_listen: bool,
     pub ipc_socket_path: Option<PathBuf>,
+    pub start_maximized: bool,
 }
 
 pub struct WindowState {
@@ -352,6 +353,9 @@ impl WindowState {
         state.sync_ipc_server();
         state.bootstrap_initial_tabs();
 
+        if state.launch_opts.start_maximized {
+            window_rc.maximize();
+        }
         window_rc.present();
         if let Some(pane) = state.active_pane() {
             pane.canvas.grab_focus();
