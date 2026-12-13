@@ -34,10 +34,11 @@ jobs:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
           GTK_A11Y: none
+          NO_AT_BRIDGE: "1"
         run: |
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets -- -D warnings
-          xvfb-run -a -s "-noreset -screen 0 1280x800x24" cargo test --workspace -- --test-threads=1
+          dbus-run-session -- xvfb-run -a -s "-noreset -screen 0 1280x800x24" cargo test --workspace -- --test-threads=1
 
       - name: Build & verify .deb and .tar.gz release assets
         run: |

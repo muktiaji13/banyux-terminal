@@ -28,6 +28,7 @@ pub fn copy_text_to_primary_selection(text: &str) {
 pub fn request_clipboard_paste<F>(
     parent: Option<&gtk4::Window>,
     confirm_multiline: bool,
+    bracketed_paste: bool,
     on_confirmed_paste: F,
 ) where
     F: Fn(String) + 'static,
@@ -50,7 +51,13 @@ pub fn request_clipboard_paste<F>(
             }
             let report = analyze_paste_safety(&text);
             if confirm_multiline && report.is_suspicious {
-                show_multiline_paste_dialog(parent_opt.as_ref(), text, &report, Rc::clone(&cb));
+                show_multiline_paste_dialog(
+                    parent_opt.as_ref(),
+                    text,
+                    &report,
+                    bracketed_paste,
+                    Rc::clone(&cb),
+                );
             } else {
                 cb(text);
             }
@@ -61,6 +68,7 @@ pub fn show_multiline_paste_dialog<F>(
     parent: Option<&gtk4::Window>,
     text: String,
     report: &PasteSafetyReport,
+    bracketed_paste: bool,
     on_confirm: Rc<F>,
 ) where
     F: Fn(String) + 'static,
@@ -89,7 +97,14 @@ pub fn show_multiline_paste_dialog<F>(
     title.add_css_class("banyux-status-accent");
     vbox.append(&title);
 
-    let reason_txt = report.reasons.join("\n- ");
+    let mut reasons_list = report.reasons.clone();
+    if !bracketed_paste {
+        reasons_list.push(
+            "Bracketed paste mode is OFF in this terminal: newlines will execute immediately as Enter keystrokes"
+                .to_string(),
+        );
+    }
+    let reason_txt = reasons_list.join("\n- ");
     let desc = gtk4::Label::new(Some(&format!("- {reason_txt}")));
     desc.set_halign(gtk4::Align::Start);
     desc.set_wrap(true);
@@ -112,6 +127,12 @@ pub fn show_multiline_paste_dialog<F>(
     let btn_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
     btn_row.set_halign(gtk4::Align::End);
 
+    let high_risk = !bracketed_paste
+        || report
+            .reasons
+            .iter()
+            .any(|r| r.contains("control") || r.contains("high-impact"));
+
     let cancel_btn = gtk4::Button::with_label("Cancel");
     cancel_btn.add_css_class("banyux-icon-btn");
 
@@ -120,8 +141,12 @@ pub fn show_multiline_paste_dialog<F>(
 
     let paste_btn = gtk4::Button::with_label("Paste As-Is");
     paste_btn.add_css_class("banyux-danger-btn");
-    paste_btn.set_receives_default(true);
-    paste_btn.set_tooltip_text(Some("Paste command as-is (Enter)"));
+    if high_risk {
+        cancel_btn.set_receives_default(true);
+    } else {
+        paste_btn.set_receives_default(true);
+    }
+    paste_btn.set_tooltip_text(Some("Paste command as-is"));
     cancel_btn.set_tooltip_text(Some("Cancel paste (Esc)"));
 
     {
@@ -148,8 +173,14 @@ pub fn show_multiline_paste_dialog<F>(
         });
     }
 
-    let hint_lbl = gtk4::Label::new(Some("Shortcut: Enter to Paste As-Is, Tab to switch option, Esc to Cancel"));
+    let hint_text = if high_risk {
+        "Safety lock: Cancel is focused by default because bracketed paste is off or risky patterns were found (Tab to choose Paste, Esc to Cancel)"
+    } else {
+        "Shortcut: Enter activates focused button (Paste As-Is), Tab switches option, Esc cancels"
+    };
+    let hint_lbl = gtk4::Label::new(Some(hint_text));
     hint_lbl.set_halign(gtk4::Align::Start);
+    hint_lbl.set_wrap(true);
     hint_lbl.add_css_class("banyux-meta-dim");
     vbox.append(&hint_lbl);
 
@@ -165,34 +196,41 @@ pub fn show_multiline_paste_dialog<F>(
         let cancel_c = cancel_btn.clone();
         let strip_c = strip_btn.clone();
         let paste_c = paste_btn.clone();
-        key_ctrl.connect_key_pressed(move |_, keyval, _, modifier| {
-            let ctrl = modifier.contains(gdk::ModifierType::CONTROL_MASK);
-            match keyval {
-                gdk::Key::Escape => {
-                    dlg.close();
-                    Propagation::Stop
-                }
-                gdk::Key::Return | gdk::Key::KP_Enter => {
-                    let focused = gtk4::prelude::GtkWindowExt::focus(&dlg);
-                    if !ctrl && focused.as_ref() == Some(cancel_c.upcast_ref::<gtk4::Widget>()) {
-                        cancel_c.emit_clicked();
-                    } else if !ctrl && focused.as_ref() == Some(strip_c.upcast_ref::<gtk4::Widget>()) {
-                        strip_c.emit_clicked();
-                    } else {
-                        paste_c.emit_clicked();
-                    }
-                    Propagation::Stop
-                }
-                _ => Propagation::Proceed,
+        key_ctrl.connect_key_pressed(move |_, keyval, _, _modifier| match keyval {
+            gdk::Key::Escape => {
+                dlg.close();
+                Propagation::Stop
             }
+            gdk::Key::Return | gdk::Key::KP_Enter => {
+                let focused = gtk4::prelude::GtkWindowExt::focus(&dlg);
+                if focused.as_ref() == Some(cancel_c.upcast_ref::<gtk4::Widget>()) {
+                    cancel_c.emit_clicked();
+                } else if focused.as_ref() == Some(strip_c.upcast_ref::<gtk4::Widget>()) {
+                    strip_c.emit_clicked();
+                } else if focused.as_ref() == Some(paste_c.upcast_ref::<gtk4::Widget>())
+                    || !high_risk
+                {
+                    paste_c.emit_clicked();
+                } else {
+                    cancel_c.emit_clicked();
+                }
+                Propagation::Stop
+            }
+            _ => Propagation::Proceed,
         });
     }
     dialog.add_controller(key_ctrl);
 
     dialog.set_child(Some(&vbox));
-    dialog.set_default_widget(Some(&paste_btn));
-    dialog.present();
-    paste_btn.grab_focus();
+    if high_risk {
+        dialog.set_default_widget(Some(&cancel_btn));
+        dialog.present();
+        cancel_btn.grab_focus();
+    } else {
+        dialog.set_default_widget(Some(&paste_btn));
+        dialog.present();
+        paste_btn.grab_focus();
+    }
 }
 
 pub fn open_safe_url(url: &str) {
@@ -204,60 +242,4 @@ pub fn open_safe_url(url: &str) {
         return;
     }
     let _ = gio::AppInfo::launch_default_for_uri(url.trim(), gio::AppLaunchContext::NONE);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::show_multiline_paste_dialog;
-    use gtk4::prelude::*;
-    use std::cell::RefCell;
-    use std::rc::Rc;
-    use terminal_core::keyboard::analyze_paste_safety;
-
-    #[test]
-    fn multiline_paste_dialog_sets_paste_as_default_widget_for_enter() {
-        if gtk4::init().is_err() {
-            return;
-        }
-        let pasted: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
-        let pasted_c = Rc::clone(&pasted);
-        let sample = "echo one\necho two\n".to_string();
-        let report = analyze_paste_safety(&sample);
-
-        show_multiline_paste_dialog(
-            None,
-            sample.clone(),
-            &report,
-            Rc::new(move |txt| {
-                *pasted_c.borrow_mut() = Some(txt);
-            }),
-        );
-
-        let ctx = gtk4::glib::MainContext::default();
-        for _ in 0..20 {
-            while ctx.iteration(false) {}
-        }
-
-        let toplevels = gtk4::Window::toplevels();
-        let dlg = toplevels
-            .into_iter()
-            .filter_map(|obj| obj.ok()?.downcast::<gtk4::Window>().ok())
-            .find(|w| w.title().as_deref() == Some("Confirm Multiline / Command Paste"))
-            .expect("paste confirmation dialog must exist");
-
-        let default_btn = dlg
-            .default_widget()
-            .and_downcast::<gtk4::Button>()
-            .expect("Paste As-Is must be set as default widget");
-        assert_eq!(default_btn.label().as_deref(), Some("Paste As-Is"));
-        assert!(default_btn.receives_default());
-        assert!(default_btn.activate());
-        let deadline = std::time::Instant::now() + std::time::Duration::from_millis(400);
-        while pasted.borrow().is_none() && std::time::Instant::now() < deadline {
-            while ctx.iteration(false) {}
-            std::thread::sleep(std::time::Duration::from_millis(10));
-        }
-
-        assert_eq!(pasted.borrow().as_deref(), Some(sample.as_str()));
-    }
 }

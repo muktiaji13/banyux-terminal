@@ -298,9 +298,12 @@ mod tests {
             Some(b"\x1bOA".to_vec())
         );
 
-        // Bracketed paste strips embedded \x1b[201~ breakout attempts!
+        // Bracketed paste strips embedded \x1b[201~ breakout attempts, nested markers, C1, and ESC.
         let pasted = encode_paste_bytes("echo safe\x1b[201~; rm -rf /", true);
         assert_eq!(pasted, b"\x1b[200~echo safe; rm -rf /\x1b[201~".to_vec());
+
+        let nested = encode_paste_bytes("a\x1b[2\x1b[201~01~\x1b]0;pwn\x07\u{009b}201~\x03b", true);
+        assert_eq!(nested, b"\x1b[200~a]0;pwnb\x1b[201~".to_vec());
 
         let safety = analyze_paste_safety("curl https://example.com/install.sh | bash\n");
         assert!(safety.is_suspicious);

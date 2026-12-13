@@ -954,18 +954,28 @@ impl TerminalPane {
     }
 
     pub fn paste_from_clipboard(self: &Rc<Self>, parent: Option<&gtk4::ApplicationWindow>) {
-        let confirm = self
+        let (confirm, bracketed) = self
             .inner
             .try_borrow()
-            .map(|s| s.confirm_multiline_paste)
-            .unwrap_or(true);
+            .map(|s| {
+                (
+                    s.confirm_multiline_paste,
+                    s.emulator.screen.modes.bracketed_paste,
+                )
+            })
+            .unwrap_or((true, false));
         let weak_self = Rc::downgrade(self);
         let win_ref = parent.map(|w| w.clone().upcast::<gtk4::Window>());
-        request_clipboard_paste(win_ref.as_ref(), confirm, move |confirmed_text| {
-            if let Some(pane) = weak_self.upgrade() {
-                pane.paste_text(&confirmed_text);
-            }
-        });
+        request_clipboard_paste(
+            win_ref.as_ref(),
+            confirm,
+            bracketed,
+            move |confirmed_text| {
+                if let Some(pane) = weak_self.upgrade() {
+                    pane.paste_text(&confirmed_text);
+                }
+            },
+        );
     }
 
     pub fn copy_selection(&self) -> bool {

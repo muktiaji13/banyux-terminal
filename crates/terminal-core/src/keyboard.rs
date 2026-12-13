@@ -382,22 +382,38 @@ pub fn encode_key_to_vt(key: KeyCode, mods: Modifiers, app_cursor: bool) -> Opti
 }
 
 pub fn encode_paste_bytes(text: &str, bracketed_paste: bool) -> Vec<u8> {
-    // Normalize CRLF -> CR for terminal input, and strip ESC/CSI bracketed-paste closing markers so
-    // malicious web pages cannot break out of bracketed paste mode!
-    let sanitized = text
-        .replace("\r\n", "\r")
-        .replace('\n', "\r")
-        .replace("\x1b[201~", "")
-        .replace("\u{009b}201~", "");
+    // Normalize CRLF/LF -> CR and repeatedly remove bracketed-paste escape markers
+    // plus any remaining ESC, C1, DEL, or unexpected C0 control characters.
+    let mut sanitized = text.replace("\r\n", "\r").replace('\n', "\r");
+    loop {
+        let next = sanitized
+            .replace("\x1b[201~", "")
+            .replace("\x1b[200~", "")
+            .replace("\u{009b}201~", "")
+            .replace("\u{009b}200~", "");
+        if next.len() == sanitized.len() {
+            break;
+        }
+        sanitized = next;
+    }
+
+    let cleaned: String = sanitized
+        .chars()
+        .filter(|&c| {
+            c == '\r'
+                || c == '\t'
+                || (c != '\x7f' && (c as u32) >= 0x20 && !('\u{0080}'..='\u{009f}').contains(&c))
+        })
+        .collect();
 
     if bracketed_paste {
-        let mut out = Vec::with_capacity(sanitized.len() + 12);
+        let mut out = Vec::with_capacity(cleaned.len() + 12);
         out.extend_from_slice(b"\x1b[200~");
-        out.extend_from_slice(sanitized.as_bytes());
+        out.extend_from_slice(cleaned.as_bytes());
         out.extend_from_slice(b"\x1b[201~");
         out
     } else {
-        sanitized.into_bytes()
+        cleaned.into_bytes()
     }
 }
 
