@@ -32,4 +32,4 @@ Terminal output (for example, `cat` on an untrusted log file or SSH output from 
 ## 4. Authenticated Local IPC
 
 - **Opt-In Only:** Local remote control (`banyux-terminal msg ...`) is disabled by default (`enable_ipc_socket = false`) and requires zero background daemons.
-- **Filesystem + Kernel Credential Gating:** When enabled, the Unix domain socket is created inside a `0700` runtime directory with `0600` socket permissions, and every connection is verified via Linux `getsockopt(..., SOL_SOCKET, SO_PEERCRED, ...)` to confirm `peer_cred.uid == geteuid()`. Furthermore, the IPC protocol exposes tab/pane/theme management only and omits arbitrary shell command injection primitives.
+- **Filesystem + Kernel Credential Gating:** When enabled, the Unix domain socket is created inside a `0700` runtime directory with `0600` socket permissions, and every connection is verified via Linux `getsockopt(..., SOL_SOCKET, SO_PEERCRED, ...)` to confirm `peer_cred.uid == geteuid()`. The IPC protocol only exposes tab, pane, and theme management commands, with no shell execution primitives.

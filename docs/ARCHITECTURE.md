@@ -4,10 +4,10 @@
 
 **BANYUX Terminal** (`banyux-terminal`, Desktop ID `org.banyux.Terminal`) is a native Linux terminal emulator written in Rust with GTK4. Its architecture enforces hard compile-time boundaries between:
 
-1. **Terminal Emulation & Configuration (`crates/terminal-core`)** - pure Rust, zero GTK or PTY syscall coupling, deterministic and fast to unit-test.
-2. **Linux PTY, Shell Lifecycle & Authenticated IPC (`crates/terminal-pty`)** - POSIX pseudo-terminal management, async non-blocking I/O threads, foreground process inspection, and `SO_PEERCRED`-verified local Unix socket control.
-3. **Custom Batched Renderer & BANYUX GTK4 Desktop UI (`crates/terminal-ui`)** - custom `TerminalCanvas` widget with `gsk4::RenderNode` row caching (GPU GSK + seamless CPU Cairo fallback), tabs, recursive split panes, scrollback search, Command Palette, multiline paste guard, and native GTK4 Settings.
-4. **CLI Entrypoint (`apps/banyux-terminal`)** - root execution guard, CLI launch flags, `msg` IPC client, and `gtk4::Application` bootstrap.
+1. **Terminal Emulation & Configuration (`crates/terminal-core`):** Pure Rust, zero GTK or PTY syscall coupling, deterministic and fast to unit-test.
+2. **Linux PTY, Shell Lifecycle & Authenticated IPC (`crates/terminal-pty`):** POSIX pseudo-terminal management, async non-blocking I/O threads, foreground process inspection, and `SO_PEERCRED`-verified local Unix socket control.
+3. **Custom Batched Renderer & BANYUX GTK4 Desktop UI (`crates/terminal-ui`):** Custom `TerminalCanvas` widget with `gsk4::RenderNode` row caching (GPU GSK with automatic CPU Cairo fallback), tabs, recursive split panes, scrollback search, Command Palette, multiline paste guard, and native GTK4 Settings.
+4. **CLI Entrypoint (`apps/banyux-terminal`):** Root execution guard, CLI launch flags, `msg` IPC client, and `gtk4::Application` bootstrap.
 
 ---
 

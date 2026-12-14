@@ -1,6 +1,6 @@
 # BANYUX Terminal Performance Report
 
-All benchmarks in this report were actually executed and measured on the development machine against the stripped LTO release build (`target/release/banyux-terminal`, `3,149,128` bytes / `3.00 MiB`). No figures are estimated or fabricated.
+All benchmarks in this report were executed and measured directly on the development machine against the stripped LTO release build (`target/release/banyux-terminal`, `3,149,128` bytes / `3.00 MiB`). No figures are estimated or extrapolated.
 
 ---
 
@@ -42,5 +42,5 @@ All benchmarks in this report were actually executed and measured on the develop
 3. **Zero-Polling Event Loop (`crates/terminal-ui/src/panes.rs`):**
    - Background PTY reader threads coalesce bursts up to `64 KiB` and trigger `glib::idle_add_once` gated by an `AtomicBool` (`wakeup_pending`), yielding `0` CPU ticks when idle and preventing main-thread starvation under output floods.
 4. **CPU vs GPU Guidance for Low-End Hardware:**
-   - On desktop sessions with hardware Intel UHD Graphics 600 OpenGL/Wayland/DRI3 drivers, `rendering_backend = "auto"` leverages GTK4 GSK's GPU glyph texture atlas.
+   - On desktop sessions with hardware Intel UHD Graphics 600 OpenGL/Wayland/DRI3 drivers, `rendering_backend = "auto"` uses GTK4 GSK's GPU glyph texture atlas.
    - On VMs, remote X11 sessions, or DRI3-disabled X servers where Mesa would otherwise fall back to `llvmpipe`, setting `rendering_backend = "cpu"` in `config.toml` saves ~62 MiB RAM and shaves ~57 ms off startup time.

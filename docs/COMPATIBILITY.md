@@ -35,7 +35,7 @@ Automated PTY integration tests live in [`crates/terminal-pty/tests/cli_compatib
 - **SGR Formatting (`CSI m`):** Reset, bold, dim, italic, single/double/curly underline (`4`, `4:2`, `4:3`, `21`), blink, reverse, hidden, strikethrough, 16 ANSI colors, 256-color indexed (`38;5;n`, `48;5;n`, `58;5;n`), and 24-bit TrueColor (`38;2;r;g;b`, `38:2::r:g:b`, `48;2;r;g;b`, `58;2;r;g;b`).
 - **OSC & APC:** `OSC 0`/`2` title, `OSC 7` working directory URI, `OSC 8` hyperlinks, opt-in `OSC 52` clipboard write, and bounded direct-transmission (`t=d`) Kitty Graphics Protocol (`APC G` query `a=q`, display `a=T`, delete `a=d`, PNG/RGBA/RGB).
 
-### Known Protocol Limitations (Documented Transparently)
+### Known Protocol Limitations
 - **Kitty Keyboard Protocol (`CSI > u` progressive enhancement):** Not enabled; standard xterm modifier encoding (`CSI 1 ; <mod> A..D` etc.) is used for maximum compatibility across `TERM=xterm-256color`.
 - **Kitty Graphics Shared-Memory / File / Animation Subcommands:** Only direct base64 (`t=d`) static PNG/RGB/RGBA inline placements are supported; `t=f`, `t=s`, z-index under-text compositing, and animated frames are intentionally omitted.
 - **BiDi / RTL Shaping & Complex Font Ligatures:** Standard LTR monospace cell alignment with Pango fallback is used; RTL paragraph reordering (`BDSM`) is not implemented.

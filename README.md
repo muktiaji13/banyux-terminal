@@ -2,7 +2,7 @@
 
 **BANYUX Terminal** (`banyux-terminal`, Desktop ID `org.banyux.Terminal`) is a fast, native Linux terminal emulator built in **Rust** and **GTK4** for **BANYUX OS**, Ubuntu 24.04+, Arch Linux, and compatible Linux distributions.
 
-Inspired by Kitty's keyboard-centric workflow, responsive PTY decoupling, tabs, split panes, and bounded ring-buffer scrollback, BANYUX Terminal features an original BANYUX Dark Slate + Cobalt/Cyan visual identity and a modular Rust architecture designed to stay fast even on low-end hardware (Intel Celeron N4020, 8 GB RAM, Intel UHD Graphics 600).
+Inspired by Kitty's keyboard-centric workflow, responsive PTY decoupling, tabs, split panes, and bounded ring-buffer scrollback, BANYUX Terminal uses the BANYUX Dark Slate + Cobalt/Cyan visual theme and a modular Rust architecture built to stay fast on low-end hardware (Intel Celeron N4020, 8 GB RAM, Intel UHD Graphics 600).
 
 ---
 
@@ -19,7 +19,7 @@ Inspired by Kitty's keyboard-centric workflow, responsive PTY decoupling, tabs, 
   - Unicode UTF-8 streaming decode with `unicode-width` wide CJK/Emoji continuation cells and zero-width combining marks.
 - **Batched GPU/CPU Rendering (`terminal-ui`):**
   - Custom GTK4 `TerminalCanvas` widget (`WidgetImpl::snapshot`) batching contiguous style runs and caching compiled `gsk4::RenderNode` objects per row.
-  - Uses GTK4 GSK GPU glyph texture atlases when available and falls back seamlessly to CPU Cairo rendering (`rendering_backend = "cpu"` or `GSK_RENDERER=cairo`).
+  - Uses GTK4 GSK GPU glyph texture atlases when available and falls back automatically to CPU Cairo rendering (`rendering_backend = "cpu"` or `GSK_RENDERER=cairo`).
 - **Tabs, Recursive Split Panes & Productivity:**
   - Multi-tab bar with live CWD/process/exit indicators, tab rename, reorder left/right, session duplication, and foreground-process close confirmation.
   - Horizontal and vertical split panes inside any tab with independent PTYs, scrollback, and working directories.
