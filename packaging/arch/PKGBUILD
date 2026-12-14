@@ -1,6 +1,6 @@
 # Maintainer: Mukutist <banyux-dev@mukutist.my.id>
 pkgname=banyux-terminal
-pkgver=0.1.2
+pkgver=0.1.3
 pkgrel=1
 pkgdesc="Native Rust + GTK4 terminal emulator for BANYUX OS and Linux"
 arch=('x86_64' 'aarch64')

@@ -110,12 +110,25 @@ impl WindowState {
             }
         };
 
+        let (def_w, def_h) = gtk4::gdk::Display::default()
+            .and_then(|d| d.monitors().item(0))
+            .and_downcast::<gtk4::gdk::Monitor>()
+            .map(|m| {
+                let g = m.geometry();
+                (
+                    g.width().clamp(620, config.window_width.max(620)),
+                    g.height().clamp(380, config.window_height.max(380)),
+                )
+            })
+            .unwrap_or((config.window_width, config.window_height));
+
         let app_window = gtk4::ApplicationWindow::builder()
             .application(app)
             .title("BANYUX Terminal")
-            .default_width(config.window_width)
-            .default_height(config.window_height)
+            .default_width(def_w)
+            .default_height(def_h)
             .build();
+        app_window.set_size_request(620, 380);
         app_window.add_css_class("banyux-terminal-window");
         let window_rc = Rc::new(app_window);
 
@@ -232,6 +245,8 @@ impl WindowState {
         content_hbox.append(&sidebar_vbox);
 
         let tab_stack = gtk4::Stack::new();
+        tab_stack.set_hhomogeneous(false);
+        tab_stack.set_vhomogeneous(false);
         tab_stack.set_transition_type(gtk4::StackTransitionType::None);
         tab_stack.set_hexpand(true);
         tab_stack.set_hexpand_set(true);

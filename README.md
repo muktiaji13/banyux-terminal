@@ -80,7 +80,7 @@ User configuration in `~/.config/banyux-terminal/` is preserved on uninstall.
 - **Ubuntu 24.04+ / BANYUX OS (`.deb`):**
   ```bash
   ./scripts/build-deb.sh
-  sudo apt install ./target/debian/banyux-terminal_0.1.2_amd64.deb
+  sudo apt install ./target/debian/banyux-terminal_0.1.3_amd64.deb
   ```
 - **Arch Linux (`PKGBUILD`):**
   ```bash

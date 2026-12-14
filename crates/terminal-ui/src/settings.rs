@@ -27,6 +27,8 @@ pub fn show_settings_window<F>(
     body.set_vexpand(true);
 
     let stack = gtk4::Stack::new();
+    stack.set_hhomogeneous(false);
+    stack.set_vhomogeneous(false);
     stack.set_hexpand(true);
     stack.set_vexpand(true);
     stack.set_margin_top(12);
